@@ -21,7 +21,7 @@ class ColorDetection {
   });
   Future<dynamic> searchPixel(Offset globalPosition) async {
     if (photo == null) {
-      await loadSnapshotBytes();
+      await _loadSnapshotBytes();
     }
     return _calculatePixel(globalPosition);
   }
@@ -42,17 +42,17 @@ class ColorDetection {
     stateController.add(Color(hex));
   }
 
-  Future<void> loadSnapshotBytes() async {
+  Future<void> _loadSnapshotBytes() async {
     RenderRepaintBoundary boxPaint =
         paintKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
     ui.Image capture = await boxPaint.toImage();
     ByteData? imageBytes =
         await capture.toByteData(format: ui.ImageByteFormat.png);
-    setImageBytes(imageBytes!);
+    _setImageBytes(imageBytes!);
     capture.dispose();
   }
 
-  void setImageBytes(ByteData imageBytes) {
+  void _setImageBytes(ByteData imageBytes) {
     List<int> values = imageBytes.buffer.asUint8List();
 
     photo = img.decodeImage(values as Uint8List)!;

@@ -1,10 +1,12 @@
-import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 
 import 'dart:async';
 
-import 'color.dart';
+import 'extractor.dart';
+import 'touchable_image.dart';
+import 'palette_colors_card.dart';
+import 'widgets/color_details_card.dart';
 
 class AssetImageBG extends StatefulWidget {
   final String assetPath;
@@ -32,33 +34,9 @@ class AssetImageBGState extends State<AssetImageBG> {
 
   Color? dom;
   void addPaletteColors() async {
-    final PaletteGenerator pg = await PaletteGenerator.fromImageProvider(
-      AssetImage(widget.assetPath),
-      size: const Size(200, 200),
-    );
-    if (pg.darkMutedColor != null) {
-      colorsList.add(pg.darkMutedColor ?? PaletteColor(Colors.white, 2));
-    }
-    if (pg.darkVibrantColor != null) {
-      colorsList.add(pg.darkVibrantColor ?? PaletteColor(Colors.white, 2));
-    }
-    if (pg.dominantColor != null) {
-      colorsList.add(pg.dominantColor ?? PaletteColor(Colors.white, 2));
-      dom = pg.dominantColor!.color;
-    }
-    if (pg.lightMutedColor != null) {
-      colorsList.add(pg.lightMutedColor ?? PaletteColor(Colors.white, 2));
-    }
-    if (pg.lightVibrantColor != null) {
-      colorsList.add(pg.lightVibrantColor ?? PaletteColor(Colors.white, 2));
-    }
-    if (pg.mutedColor != null) {
-      colorsList.add(pg.mutedColor ?? PaletteColor(Colors.white, 2));
-    }
-    if (pg.vibrantColor != null) {
-      colorsList.add(pg.vibrantColor ?? PaletteColor(Colors.white, 2));
-    }
-
+    final result = await PaletteExtractor.fromAsset(widget.assetPath);
+    colorsList = result.colors;
+    dom = result.dominant;
     setState(() {});
   }
 
@@ -75,136 +53,28 @@ class AssetImageBGState extends State<AssetImageBG> {
               Color selectedColor = snapshot.data ?? dom ?? Colors.black;
               return Column(
                 children: [
-                  RepaintBoundary(
-                    key: paintKey,
-                    child: GestureDetector(
-                      onPanDown: (details) {
-                        ColorDetection(
-                          currentKey: currentKey,
-                          paintKey: paintKey,
-                          stateController: stateController,
-                        ).searchPixel(details.globalPosition);
-                      },
-                      child: Image.asset(
-                        widget.assetPath,
-                        key: imageKey,
-                        fit: BoxFit.fill,
-                        height: height * 0.51,
-                        width: double.maxFinite,
-                      ),
+                  TouchableImage(
+                    paintKey: paintKey,
+                    currentKey: currentKey,
+                    stateController: stateController,
+                    child: Image.asset(
+                      widget.assetPath,
+                      key: imageKey,
+                      fit: BoxFit.fill,
+                      height: height * 0.51,
+                      width: double.maxFinite,
                     ),
                   ),
                   SizedBox(height: height * 0.02),
                   colorsList.isNotEmpty
-                      ? Card(
-                          elevation: 7,
-                          child: Column(
-                            children: [
-                              Row(
-                                children: [
-                                  SizedBox(width: 10, height: height * 0.08),
-                                  const Text(
-                                    'Palette colors:',
-                                    textAlign: TextAlign.left,
-                                    style: TextStyle(
-                                        fontSize: 25,
-                                        fontWeight: FontWeight.w500),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(
-                                width: colorsList.length * 30,
-                                height: height * 0.17,
-                                child: Center(
-                                  child: ListView.builder(
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: colorsList.length,
-                                    itemBuilder: (context, index) =>
-                                        PaletteColorItem(
-                                            color: colorsList[index].color),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
+                      ? PaletteColorsCard(colors: colorsList, height: height)
                       : const SizedBox(),
-                  SizedBox(height: height * 0.01),
-                  Card(
-                    child: Column(
-                      children: [
-                        SizedBox(height: height * 0.02),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: selectedColor,
-                              radius: 20,
-                            ),
-                            Container(
-                              height: height * 0.05,
-                              width: 300,
-                              decoration: BoxDecoration(
-                                border: Border.all(color: Colors.black38),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text('   HEX COLOR:  $selectedColor'),
-                                  IconButton(
-                                    onPressed: () {
-                                      FlutterClipboard.copy('$selectedColor');
-                                    },
-                                    icon: const Icon(
-                                      Icons.copy,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          ],
-                        ),
-                        Divider(height: height * 0.025),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            Container(
-                                height: 35, width: 35, color: selectedColor),
-                            Container(
-                              height: height * 0.05,
-                              width: 300,
-                              decoration: BoxDecoration(
-                                border: Border.all(color: Colors.black38),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    '   RGB COLOR:  rgb( ${selectedColor.red} , ${selectedColor.green} , ${selectedColor.blue} )',
-                                  ),
-                                  IconButton(
-                                    onPressed: () {
-                                      FlutterClipboard.copy(
-                                          '( ${selectedColor.red} , ${selectedColor.green} , ${selectedColor.blue} )');
-                                    },
-                                    icon: const Icon(
-                                      Icons.copy,
-                                      size: 20,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          ],
-                        ),
-                        SizedBox(height: height * 0.02),
-                      ],
-                    ),
+                  SizedBox(
+                    height: height * 0.01,
+                  ),
+                  ColorDetailsCard(
+                    selectedColor: selectedColor,
+                    height: height,
                   )
                 ],
               );
